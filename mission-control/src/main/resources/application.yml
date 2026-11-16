@@ -23,6 +23,10 @@ spring:
 server:
   port: ${MISSION_CONTROL_PORT:8083}
 
+mission-control:
+  startup:
+    enabled: ${MISSION_CONTROL_STARTUP_ENABLED:true}
+
 services:
   device-registry:
     base-url: ${DEVICE_REGISTRY_URL:http://localhost:8081}
@@ -31,6 +35,9 @@ zeebe:
   client:
     broker:
       gateway-address: ${ZEEBE_GATEWAY_ADDRESS:127.0.0.1:26500}
+    worker:
+      execution-threads: ${ZEEBE_WORKER_EXECUTION_THREADS:16}
+      max-jobs-active: ${ZEEBE_WORKER_MAX_JOBS_ACTIVE:32}
 
 logging:
   level:

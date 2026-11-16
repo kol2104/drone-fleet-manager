@@ -2,22 +2,22 @@ package com.example.drone.registry.service;
 
 import com.example.drone.common.dto.DroneDto;
 import com.example.drone.common.enums.DroneFlightStatus;
+import com.example.drone.registry.domain.DroneConflictException;
+import com.example.drone.registry.domain.DroneNotFoundException;
 import com.example.drone.registry.domain.DroneStatus;
+import com.example.drone.registry.domain.InvalidDroneRequestException;
 import com.example.drone.registry.entity.Drone;
+import com.example.drone.registry.event.DroneRegistryEventPublisher;
 import com.example.drone.registry.mapper.DroneMapper;
 import com.example.drone.registry.repository.DroneRepository;
-import com.example.drone.registry.event.DroneRegistryEventPublisher;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
-
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Slf4j
@@ -59,9 +59,8 @@ public class DroneService {
         DroneStatus previousStatus = drone.getStatus();
         if ((newStatus == DroneStatus.IN_FLIGHT && previousStatus != DroneStatus.IN_FLIGHT)
                 || (previousStatus == DroneStatus.IN_FLIGHT && newStatus != DroneStatus.IN_FLIGHT)) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "Use the mission reservation endpoints to change IN_FLIGHT status");
+      throw new DroneConflictException(
+          "Use the mission reservation endpoints to change IN_FLIGHT status");
         }
         drone.setStatus(newStatus);
         drone.setLastHeartbeat(LocalDateTime.now());
@@ -96,7 +95,7 @@ public class DroneService {
 
     public Drone reserveDrone(UUID droneId, String missionId) {
         if (missionId == null || missionId.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "missionId is required");
+      throw new InvalidDroneRequestException("missionId is required");
         }
 
         long startTime = System.currentTimeMillis();
@@ -105,11 +104,11 @@ public class DroneService {
             if (drone.getStatus() == DroneStatus.IN_FLIGHT) {
                 return drone;
             }
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "This mission already released the drone");
+      throw new DroneConflictException("This mission already released the drone");
         }
         if (drone.getStatus() != DroneStatus.IDLE
                 || drone.getBatteryPercentage() < minimumBatteryPercentage) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Drone is not available for this mission");
+      throw new DroneConflictException("Drone is not available for this mission");
         }
 
         DroneStatus previousStatus = drone.getStatus();
@@ -133,11 +132,11 @@ public class DroneService {
             DroneFlightStatus flightStatus,
             Double batteryPercentage) {
         if (missionId == null || missionId.isBlank() || flightStatus == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "missionId and flightStatus are required");
+      throw new InvalidDroneRequestException("missionId and flightStatus are required");
         }
         if (batteryPercentage != null
                 && (!Double.isFinite(batteryPercentage) || batteryPercentage < 0 || batteryPercentage > 100)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "batteryPercentage must be between 0 and 100");
+      throw new InvalidDroneRequestException("batteryPercentage must be between 0 and 100");
         }
 
         long startTime = System.currentTimeMillis();
@@ -145,8 +144,8 @@ public class DroneService {
         if (Objects.equals(drone.getReservationId(), missionId) && drone.getStatus() != DroneStatus.IN_FLIGHT) {
             return drone;
         }
-        if (!Objects.equals(drone.getReservationId(), missionId) || drone.getStatus() != DroneStatus.IN_FLIGHT) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Mission does not own this drone reservation");
+    if (!Objects.equals(drone.getReservationId(), missionId)) {
+      throw new DroneConflictException("Mission does not own this drone reservation");
         }
 
         DroneStatus previousStatus = drone.getStatus();
@@ -168,8 +167,9 @@ public class DroneService {
     }
 
     public Drone getDroneById(UUID droneId) {
-        return droneRepository.findById(droneId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Drone not found: " + droneId));
+    return droneRepository
+        .findById(droneId)
+        .orElseThrow(() -> new DroneNotFoundException("Drone not found: " + droneId));
     }
 
     public List<Drone> getDronesByOwner(String userId) {
@@ -185,10 +185,9 @@ public class DroneService {
     }
 
     private Drone findDroneForUpdate(UUID droneId) {
-        return droneRepository.findByIdForUpdate(droneId)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Drone not found: " + droneId));
+    return droneRepository
+        .findByIdForUpdate(droneId)
+        .orElseThrow(() -> new DroneNotFoundException("Drone not found: " + droneId));
     }
 
     private DroneStatus statusAfterFlight(DroneFlightStatus flightStatus, Double batteryPercentage) {

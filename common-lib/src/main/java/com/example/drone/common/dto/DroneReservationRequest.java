@@ -1,4 +1,5 @@
 package com.example.drone.common.dto;
 
-public record DroneReservationRequest(String missionId) {
-}
+import jakarta.validation.constraints.NotBlank;
+
+public record DroneReservationRequest(@NotBlank String missionId) {}

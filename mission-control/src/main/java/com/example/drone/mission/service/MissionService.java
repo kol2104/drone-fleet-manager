@@ -8,12 +8,10 @@ import com.example.drone.mission.mapper.MissionMapper;
 import com.example.drone.mission.model.MissionStatusResponse;
 import io.camunda.zeebe.client.ZeebeClient;
 import io.camunda.zeebe.client.api.response.ProcessInstanceEvent;
+import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-
-import java.time.LocalDateTime;
-import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -28,7 +26,6 @@ public class MissionService {
     private final MissionEventRepository missionEventRepository;
 
     public MissionDto startMission(MissionDto missionRequest) {
-        validateMissionRequest(missionRequest);
         log.info("Starting mission for drone: {}", missionRequest.getDroneId());
 
         ProcessInstanceEvent event = zeebeClient.newCreateInstanceCommand()
@@ -41,12 +38,15 @@ public class MissionService {
         long processInstanceKey = event.getProcessInstanceKey();
         log.info("Mission started with processInstanceKey: {}", processInstanceKey);
 
-        eventLoggingService.logEvent(
-                "mission-started-" + processInstanceKey,
-                missionRequest.getDroneId(),
-                MissionEventType.MISSION_STARTED,
-                "Mission started for drone: " + missionRequest.getDroneId() +
-                " (processInstanceKey: " + processInstanceKey + ")");
+    eventLoggingService.logEvent(
+        "mission-started-" + processInstanceKey,
+        missionRequest.getDroneId().toString(),
+        MissionEventType.MISSION_STARTED,
+        "Mission started for drone: "
+            + missionRequest.getDroneId()
+            + " (processInstanceKey: "
+            + processInstanceKey
+            + ")");
 
         return missionMapper.toStartedResponse(
                 missionRequest,
@@ -84,20 +84,4 @@ public class MissionService {
         }
     }
 
-    private void validateMissionRequest(MissionDto missionRequest) {
-        if (missionRequest == null) {
-            throw new IllegalArgumentException("Mission request must not be null");
-        }
-        if (missionRequest.getDroneId() == null || missionRequest.getDroneId().isBlank()) {
-            throw new IllegalArgumentException("Mission request must contain droneId");
-        }
-        if (missionRequest.getWaypoints() == null || missionRequest.getWaypoints().isEmpty()) {
-            throw new IllegalArgumentException("Mission request must contain at least one waypoint");
-        }
-        try {
-            UUID.fromString(missionRequest.getDroneId());
-        } catch (IllegalArgumentException exception) {
-            throw new IllegalArgumentException("Mission request droneId must be a UUID", exception);
-        }
-    }
 }

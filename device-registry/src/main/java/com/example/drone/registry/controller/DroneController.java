@@ -7,6 +7,10 @@ import com.example.drone.common.enums.DroneStatusCode;
 import com.example.drone.registry.entity.Drone;
 import com.example.drone.registry.mapper.DroneMapper;
 import com.example.drone.registry.service.DroneService;
+import jakarta.validation.Valid;
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -18,11 +22,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
-import java.util.UUID;
-import java.util.stream.Collectors;
-import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/v1/devices")
@@ -80,19 +79,18 @@ public class DroneController {
                 .collect(Collectors.toList()));
     }
 
-    @PostMapping("/{droneId}/reservations")
-    public ResponseEntity<DroneDto> reserveDrone(
-            @PathVariable UUID droneId,
-            @RequestBody DroneReservationRequest request) {
+  @PostMapping("/{droneId}/reservations")
+  public ResponseEntity<DroneDto> reserveDrone(
+      @PathVariable UUID droneId, @Valid @RequestBody DroneReservationRequest request) {
         Drone drone = droneService.reserveDrone(droneId, request.missionId());
         return ResponseEntity.ok(droneMapper.toDto(drone));
     }
 
-    @PostMapping("/{droneId}/reservations/{missionId}/release")
-    public ResponseEntity<DroneDto> releaseDrone(
-            @PathVariable UUID droneId,
-            @PathVariable String missionId,
-            @RequestBody DroneReservationReleaseRequest request) {
+  @PostMapping("/{droneId}/reservations/{missionId}/release")
+  public ResponseEntity<DroneDto> releaseDrone(
+      @PathVariable UUID droneId,
+      @PathVariable String missionId,
+      @Valid @RequestBody DroneReservationReleaseRequest request) {
         Drone drone = droneService.releaseDrone(
                 droneId,
                 missionId,

@@ -11,10 +11,14 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.Table;
+import java.time.LocalDateTime;
+import java.util.Map;
+import java.util.UUID;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UuidGenerator;
 import org.hibernate.type.SqlTypes;
@@ -22,18 +26,17 @@ import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
-import java.time.LocalDateTime;
-import java.util.Map;
-import java.util.UUID;
-
 @Entity
-@Table(name = "drones", indexes = {
-    @Index(name = "idx_drone_status", columnList = "status"),
-    @Index(name = "idx_drone_owner", columnList = "owner_user_id"),
-    @Index(name = "idx_drone_heartbeat", columnList = "last_heartbeat")
-})
+@Table(
+    name = "drones",
+    indexes = {
+      @Index(name = "idx_drone_status", columnList = "status"),
+      @Index(name = "idx_drone_owner", columnList = "owner_user_id"),
+      @Index(name = "idx_drone_heartbeat", columnList = "last_heartbeat")
+    })
 @EntityListeners(AuditingEntityListener.class)
-@Data
+@Getter
+@Setter
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
